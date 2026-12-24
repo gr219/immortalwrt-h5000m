@@ -15,7 +15,7 @@ git clone -q --branch "$QMODEM_REF" https://github.com/FUjr/QModem.git qmodem
 cd sdk
 echo "src-link qmodem $work/qmodem" >> feeds.conf.default
 ./scripts/feeds update base packages luci qmodem
-./scripts/feeds install -p qmodem luci-app-qmodem-next
+./scripts/feeds install -p qmodem luci-app-qmodem-next quectel-CM-5G-M
 
 cat > .config <<'C'
 # CONFIG_ALL is not set
@@ -24,14 +24,14 @@ cat > .config <<'C'
 # CONFIG_SIGNED_PACKAGES is not set
 CONFIG_PACKAGE_luci-app-qmodem-next=m
 CONFIG_PACKAGE_qmodem=m
-CONFIG_PACKAGE_qmodem_INCLUDE_generic-qmi-wwan=y
-CONFIG_PACKAGE_qmodem_USE_TOM_CUSTOMIZED_QUECTEL_CM=y
+# CONFIG_PACKAGE_qmodem_INCLUDE_SEAL is not set
+CONFIG_PACKAGE_quectel-CM-5G-M=m
 CONFIG_PACKAGE_tom_modem_ENABLE_UBUS_DAEMON=y
 C
 make defconfig
-grep -Fx 'CONFIG_PACKAGE_qmodem_INCLUDE_generic-qmi-wwan=y' .config
-make package/feeds/qmodem/luci-app-qmodem-next/compile -j"$(nproc)" ||
-  make package/feeds/qmodem/luci-app-qmodem-next/compile -j1 V=s
+for p in luci-app-qmodem-next qmodem quectel-CM-5G-M; do grep -Fx "CONFIG_PACKAGE_$p=m" .config; done
+targets="package/feeds/qmodem/luci-app-qmodem-next/compile package/feeds/qmodem/quectel_CM_5G_M/compile"
+make $targets -j"$(nproc)" || make $targets -j1 V=s
 
 # Kernel modules must come from the official repository, never from here.
 find bin -path '*/qmodem/*.apk' ! -name 'kmod-*' -exec cp -v {} "$out/" \;

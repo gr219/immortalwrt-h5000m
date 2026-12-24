@@ -28,7 +28,7 @@ write_config() {
 start_service() {
 	write_config
 	procd_open_instance
-	procd_set_param command /bin/sh -c "cd $WEB_ROOT && exec /usr/bin/webuiserver"
+	procd_set_param command /usr/bin/fm350-web
 	procd_set_param respawn 3600 10 0
 	procd_set_param stdout 1
 	procd_set_param stderr 1

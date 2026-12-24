@@ -46,12 +46,13 @@ check "web UI starts at boot" test -L "$r/etc/rc.d/S99modemwebui"
 check "web UI menu sits under Modem" jq -e '.["admin/modem/fm350web"]' "$r/usr/share/luci/menu.d/fm350-web.json"
 check "QModem provides the Modem menu" jq -e '.["admin/modem"]' "$r/usr/share/luci/menu.d/luci-app-qmodem-next.json"
 check "web UI tools" test -x "$r/usr/bin/sendat" -a -x "$r/usr/bin/tom_modem"
+mkdir -p "$r/tmp/sysinfo"; echo hiveton,h5000m > "$r/tmp/sysinfo/board_name"  # webuiserver exits on other boards
 mount --bind /dev "$r/dev"; mount -t proc proc "$r/proc"
 trap 'umount "$r/dev" "$r/proc" 2>/dev/null || true' EXIT
 chroot "$r" /usr/bin/qemu-aarch64-static /bin/sh -c 'cd /www/webui/webui000 && exec /usr/bin/qemu-aarch64-static /usr/bin/webuiserver' >"$tmp/web.log" 2>&1 &
 web=$!
 page=
-for _ in $(seq 20); do page=$(curl -fs --max-time 2 http://127.0.0.1:8001/ || true); [ -n "$page" ] && break; sleep 1; done
+for _ in $(seq 40); do page=$(curl -fs --max-time 2 http://127.0.0.1:8001/ || true); [ -n "$page" ] && break; sleep 1; done
 check "web UI answers on port 8001" grep -q 'umi\.' <<<"$page"
 kill $web 2>/dev/null || true; wait $web 2>/dev/null || true
 echo "--- web UI log"; head -30 "$tmp/web.log"

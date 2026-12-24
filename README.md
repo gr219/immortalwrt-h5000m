@@ -19,7 +19,7 @@ Nếu router đang chạy firmware gốc hoặc bản dùng driver đóng của 
 ## Lưu ý
 
 - FM350-GL dùng chip MediaTek, ở chế độ USB chạy RNDIS, không chạy QMI.
-- PPE không tăng tốc phần cứng cho modem USB. Khi WAN là FM350-GL, router dùng flow offload bằng phần mềm.
+- PPE không tăng tốc phần cứng cho modem USB. Khi FM350-GL nằm trong vùng firewall WAN, router chuyển toàn bộ sang flow offload bằng phần mềm, kể cả WAN dây.
 - Bản này không có `mtk_hnat` của MTK SDK.
 - Lưu lượng đi qua PassWall 2 do CPU xử lý, không đi qua PPE.
 - Cổng 8001 và 8765 (lệnh AT) không có mật khẩu. Đừng mở hai cổng này ra WAN.

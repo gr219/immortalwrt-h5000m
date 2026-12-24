@@ -17,6 +17,7 @@ luci-proto-mbim
 
 # Modem management UI (built from source in this repository's workflow)
 luci-app-qmodem-next
+quectel-CM-5G-M
 
 # AT command tool used by the FM350 web UI in files/ (with tom_modem from QModem)
 sendat
