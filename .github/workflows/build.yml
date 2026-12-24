@@ -1,0 +1,72 @@
+name: Build H5000M firmware
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [config/**, files/**, scripts/**, .github/workflows/build.yml]
+
+concurrency:
+  group: firmware
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  qmodem:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        id: cache
+        with:
+          path: qmodem-apk
+          key: qmodem-${{ hashFiles('config/versions.env', 'scripts/build-qmodem.sh') }}
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get -qq update
+          sudo apt-get -qq install build-essential clang flex bison g++ gawk gettext git libncurses-dev libssl-dev python3-setuptools rsync swig unzip zlib1g-dev file wget zstd
+          bash scripts/build-qmodem.sh qmodem-apk
+      - uses: actions/upload-artifact@v7
+        with:
+          name: qmodem-apk
+          path: qmodem-apk/
+          if-no-files-found: error
+
+  image:
+    needs: qmodem
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: qmodem-apk
+          path: qmodem-apk
+      - run: |
+          sudo apt-get -qq update
+          sudo apt-get -qq install build-essential gawk gettext git libncurses-dev libssl-dev python3-setuptools rsync unzip zlib1g-dev file wget zstd squashfs-tools qemu-user-static kmod jq
+      - name: Assemble firmware
+        run: bash scripts/build-image.sh qmodem-apk out
+      - name: Verify firmware contents
+        run: sudo bash scripts/verify-image.sh out
+      - uses: actions/upload-artifact@v7
+        with:
+          name: firmware
+          path: out/
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          source config/versions.env
+          cd out
+          files=(*-sysupgrade.bin *.manifest)
+          sha256sum "${files[@]}" > SHA256SUMS
+          gh release create "$IMMORTALWRT_VERSION-r$GITHUB_RUN_NUMBER" "${files[@]}" SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "ImmortalWrt $IMMORTALWRT_VERSION for Hiveton H5000M (r$GITHUB_RUN_NUMBER)" \
+            --notes "QModem $QMODEM_REF, PassWall 2 $PASSWALL2_TAG, FM350-GL web UI on port 8001. See the README before flashing."

@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# Unpack the finished firmware and check what is really inside it.
+# Needs root, squashfs-tools and qemu-user-static. Usage: verify-image.sh <output-dir>
+set -euo pipefail
+root=$(cd "$(dirname "$0")/.." && pwd)
+source "$root/config/versions.env"
+out=$1
+fail=0
+check() { local name=$1; shift; if "$@" >/dev/null 2>&1; then echo "ok    $name"; else echo "FAIL  $name"; fail=1; fi; }
+
+image=$(ls "$out"/*"$PROFILE"*-sysupgrade.bin)
+manifest=$(ls "$out"/*.manifest)
+tmp=$(mktemp -d)
+tar -xf "$image" -C "$tmp"
+dir=$tmp/sysupgrade-$PROFILE
+check "image has a kernel" test -s "$dir/kernel"
+unsquashfs -q -n -d "$tmp/r" "$dir/root" >/dev/null
+r=$tmp/r
+
+for p in $(sed 's/#.*//' "$root/config/packages.txt") qmodem kmod-nft-offload kmod-mt7996e mt7987-2p5g-phy-firmware; do
+  check "package $p" grep -qE "^$p[0-9.]* - " "$manifest"
+done
+
+vermagic=$(curl -fsSL "https://downloads.immortalwrt.org/releases/$IMMORTALWRT_VERSION/targets/$TARGET/profiles.json" | jq -r .linux_kernel.vermagic)
+check "kernel matches the official release" grep -q "^kernel - .*$vermagic" "$manifest"
+
+mod=$(echo "$r"/lib/modules/*)
+for m in rndis_host option qmi_wwan cdc_mbim nft_flow_offload nft_tproxy mt7996e; do
+  check "module $m.ko" test -s "$mod/$m.ko"
+done
+check "option.ko knows FM350-GL (0e8d:7127)" bash -c "modinfo -F alias '$mod/option.ko' | grep -qi 'v0E8Dp7127'"
+check "QModem profile: FM350-GL over USB uses RNDIS" jq -e '.modem_support.usb["fm350-gl"].modes | index("rndis")' "$r/usr/share/qmodem/modem_support.json"
+check "PassWall 2 service" test -x "$r/etc/init.d/passwall2"
+
+cp "$(command -v qemu-aarch64-static)" "$r/usr/bin/"
+run() { chroot "$r" /usr/bin/qemu-aarch64-static "$@"; }
+check "xray runs" run /usr/bin/xray version
+check "sing-box runs" run /usr/bin/sing-box version
+check "dnsmasq has nftset" bash -c "chroot '$r' /usr/bin/qemu-aarch64-static /usr/sbin/dnsmasq --version | grep -qE '(^| )nftset( |$)'"
+mkdir -p "$r/tmp/.uci" "$r/var" 2>/dev/null || true
+run /bin/sh /etc/uci-defaults/zz-h5000m || true
+check "hardware flow offload enabled on first boot" bash -c "[ \"\$(chroot '$r' /usr/bin/qemu-aarch64-static /sbin/uci get firewall.@defaults[0].flow_offloading_hw)\" = 1 ]"
+
+# FM350 web UI: files, autostart, menu entry, then a real request to port 8001.
+check "web UI starts at boot" test -L "$r/etc/rc.d/S99modemwebui"
+check "web UI menu sits under Modem" jq -e '.["admin/modem/fm350web"]' "$r/usr/share/luci/menu.d/fm350-web.json"
+check "QModem provides the Modem menu" jq -e '.["admin/modem"]' "$r/usr/share/luci/menu.d/luci-app-qmodem-next.json"
+check "web UI tools" test -x "$r/usr/bin/sendat" -a -x "$r/usr/bin/tom_modem"
+mount --bind /dev "$r/dev"; mount -t proc proc "$r/proc"
+trap 'umount "$r/dev" "$r/proc" 2>/dev/null || true' EXIT
+chroot "$r" /usr/bin/qemu-aarch64-static /bin/sh -c 'cd /www/webui/webui000 && exec /usr/bin/qemu-aarch64-static /usr/bin/webuiserver' >"$tmp/web.log" 2>&1 &
+web=$!
+page=
+for _ in $(seq 20); do page=$(curl -fs --max-time 2 http://127.0.0.1:8001/ || true); [ -n "$page" ] && break; sleep 1; done
+check "web UI answers on port 8001" grep -q 'umi\.' <<<"$page"
+kill $web 2>/dev/null || true; wait $web 2>/dev/null || true
+echo "--- web UI log"; head -30 "$tmp/web.log"
+umount "$r/dev" "$r/proc"
+
+echo "image size: $(du -h "$image" | cut -f1)"
+rm -rf "$tmp"
+exit $fail

@@ -1,0 +1,35 @@
+# Added on top of the official ImmortalWrt default + H5000M device packages.
+
+# Fibocom FM350-GL over USB: RNDIS data interface + AT serial ports
+kmod-usb-net-rndis
+kmod-usb-net-cdc-ether
+kmod-usb-net-cdc-ncm
+kmod-usb-serial-option
+kmod-usb-acm
+
+# QMI / MBIM drivers for other modems
+kmod-usb-net-qmi-wwan
+kmod-usb-net-cdc-mbim
+uqmi
+umbim
+luci-proto-qmi
+luci-proto-mbim
+
+# Modem management UI (built from source in this repository's workflow)
+luci-app-qmodem-next
+
+# AT command tool used by the FM350 web UI in files/ (with tom_modem from QModem)
+sendat
+
+# PassWall 2 with the VLESS-capable cores
+luci-app-passwall2
+xray-core
+sing-box
+chinadns-ng
+kmod-nft-socket
+kmod-nft-tproxy
+kmod-nft-nat
+
+# LuCI translations
+luci-i18n-base-vi
+luci-i18n-firewall-vi

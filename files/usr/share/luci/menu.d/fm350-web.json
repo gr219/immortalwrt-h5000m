@@ -1,0 +1,10 @@
+{
+	"admin/modem/fm350web": {
+		"title": "FM350 Web",
+		"order": 11,
+		"action": {
+			"type": "view",
+			"path": "fm350/web"
+		}
+	}
+}
