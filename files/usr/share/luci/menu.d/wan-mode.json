@@ -1,0 +1,8 @@
+{
+	"admin/modem/wan-mode": {
+		"title": "XMM / QModem",
+		"order": 15,
+		"action": { "type": "view", "path": "wan-mode" },
+		"depends": { "acl": [ "wan-mode" ] }
+	}
+}

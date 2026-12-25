@@ -1,0 +1,14 @@
+{
+	"wan-mode": {
+		"description": "Choose whether XMM or QModem dials the modem",
+		"read": {
+			"file": { "/usr/sbin/wan-mode status": [ "exec" ] }
+		},
+		"write": {
+			"file": {
+				"/usr/sbin/wan-mode start xmm": [ "exec" ],
+				"/usr/sbin/wan-mode start qmodem": [ "exec" ]
+			}
+		}
+	}
+}

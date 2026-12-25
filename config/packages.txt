@@ -22,6 +22,9 @@ quectel-CM-5G-M
 # AT command tool used by the FM350 web UI in files/ (with tom_modem from QModem)
 sendat
 
+# gcom, used by the XMM protocol in files/
+comgt
+
 # PassWall 2 with the VLESS-capable cores
 luci-app-passwall2
 xray-core

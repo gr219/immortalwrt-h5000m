@@ -4,6 +4,7 @@ The official ImmortalWrt 25.12.2 firmware, with its kernel and drivers unchanged
 
 - **Hardware NAT:** the kernel's flow offload to the MediaTek PPE is on by default.
 - **Fibocom FM350-GL over USB:** RNDIS driver, AT serial ports and [QModem](https://github.com/FUjr/QModem) for dialing.
+- **XMM dialing** as an alternative to QModem, with a page to switch between them: **Modem → XMM / QModem**.
 - **QMI and MBIM drivers** for other modems.
 - **[PassWall 2](https://github.com/Openwrt-Passwall/openwrt-passwall2)** with Xray and sing-box (VLESS).
 - **FM350-GL web UI** (English/Vietnamese) at `http://<router IP>:8001`, also in LuCI under **Modem → FM350 Web**.
@@ -28,6 +29,15 @@ After a clean install the router is at `192.168.1.1`, its WiFi is open and `root
 
 - The FM350-GL has a MediaTek chip. Over USB it runs RNDIS, not QMI.
 - The FM350-GL over USB dials PDP context 3 with IPv4 by default. QModem 3.3.0 itself uses context 0 with IPv4v6, which got an IP address but passed no data on a Viettel SIM. QModem's authors consider context 3 less stable; you can change both values in QModem.
+- Two programs can dial the modem. Only one is active at a time, and QModem is the default:
+
+  | | QModem | XMM |
+  |---|---|---|
+  | New IP address | **ReDial** in QModem | **Restart** in **Network → Interfaces** |
+  | Connection drops | Checked about every 15 seconds and dialed again | Not checked; restart the interface yourself |
+
+  Switch in **Modem → XMM / QModem**, or run `wan-mode xmm` or `wan-mode qmodem` over SSH. XMM takes over QModem's PDP context, APN and AT port. If no address arrives, the router goes back to the previous choice. Do not turn on dialing in QModem while XMM is active.
+- The FM350 web UI works with either one.
 - The FM350 web UI and QModem share one AT port. Avoid sending commands from both at once.
 - Ports 8001 and 8765 (AT commands) have no password. Do not open them to the WAN.
 
@@ -51,4 +61,4 @@ The workflow builds QModem with the official SDK, applying the patches in `patch
 
 ## Sources and licenses
 
-Each component keeps its own license. QModem forbids commercial use. The FM350 web UI is based on [luci-app-modemwebui](https://github.com/lonelysix-editor/luci-app-modemwebui) (GPL-3.0); `webuiserver` is a prebuilt binary without source code.
+Each component keeps its own license. QModem forbids commercial use. The XMM protocol (`xmm-modem` 0.1.7, GPL-3.0) and its LuCI page are unmodified copies from [modemfeed](https://github.com/koshev-msk/modemfeed) at commit `87f0cca`. The FM350 web UI is based on [luci-app-modemwebui](https://github.com/lonelysix-editor/luci-app-modemwebui) (GPL-3.0); `webuiserver` is a prebuilt binary without source code.

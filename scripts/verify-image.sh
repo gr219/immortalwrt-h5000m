@@ -58,6 +58,17 @@ check "HNAT panel is on the overview page" test -s "$r/www/luci-static/resources
 check "HNAT panel may run its helper" jq -e '."hnat-status".read.file["/usr/libexec/hnat-status"] == ["exec"]' "$r/usr/share/rpcd/acl.d/hnat-status.json"
 check "HNAT helper prints valid JSON" bash -c "chroot '$r' /usr/bin/qemu-aarch64-static /bin/sh /usr/libexec/hnat-status | jq -e 'has(\"hardware\") and has(\"accelerated\")'"
 
+# XMM dialling and the page that switches between XMM and QModem.
+check "XMM protocol, its LuCI helper and wan-mode are executable" test -x "$r/lib/netifd/proto/xmm.sh" -a -x "$r/usr/libexec/rpcd/luci.proto.xmm" -a -x "$r/usr/sbin/wan-mode"
+for f in /lib/netifd/proto/xmm.sh /usr/libexec/rpcd/luci.proto.xmm /usr/sbin/wan-mode; do
+  check "$f parses" chroot "$r" /usr/bin/qemu-aarch64-static /bin/sh -n "$f"
+done
+check "XMM modem scripts" test -s "$r/etc/gcom/xmm-connect.gcom" -a -s "$r/etc/gcom/xmm-config.gcom" -a -s "$r/etc/gcom/xmm-disconnect.gcom" -a -s "$r/etc/gcom/probeport.gcom"
+check "XMM is known to LuCI" test -s "$r/www/luci-static/resources/protocol/xmm.js"
+check "switch page sits under Modem" jq -e '.["admin/modem/wan-mode"].action.path == "wan-mode"' "$r/usr/share/luci/menu.d/wan-mode.json"
+check "switch page exists" test -s "$r/www/luci-static/resources/view/wan-mode.js"
+check "switch page may run its helper" jq -e '."wan-mode" | (.read.file | has("/usr/sbin/wan-mode status")) and (.write.file | has("/usr/sbin/wan-mode start xmm") and has("/usr/sbin/wan-mode start qmodem"))' "$r/usr/share/rpcd/acl.d/wan-mode.json"
+
 # FM350 web UI: files, autostart, menu entry, then a real request to port 8001.
 check "web UI starts at boot" test -L "$r/etc/rc.d/S99modemwebui"
 check "web UI menu sits under Modem" jq -e '.["admin/modem/fm350web"]' "$r/usr/share/luci/menu.d/fm350-web.json"
