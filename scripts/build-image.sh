@@ -33,6 +33,7 @@ cp "$PASSWALL2_LUCI_FILE" "$ARGON_THEME_FILE" "$ARGON_VI_FILE" "$FANCONTROL_FILE
 cd ib
 packages=$(sed 's/#.*//' "$root/config/packages.txt" | xargs)
 # The feed has an older Argon translation under a higher version number, so ask for ours by version.
-packages=${packages/luci-i18n-argon-config-vi/luci-i18n-argon-config-vi=${ARGON_VI_FILE:26:-4}}
+# Use "~", not "=": ImageBuilder would apply a "=" version to every package after this one.
+packages=${packages/luci-i18n-argon-config-vi/luci-i18n-argon-config-vi~${ARGON_TAG#v}}
 make image PROFILE="$PROFILE" PACKAGES="$packages" FILES="$root/files" BIN_DIR="$out"
 ls -l "$out"
