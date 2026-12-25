@@ -1,0 +1,16 @@
+#!/bin/sh
+# Stands in for sendat when webuiserver runs it: sendat <ttyUSB number> <command>.
+# The real sendat returns at most 255 bytes. The rest of a long reply, such as an
+# SMS list, stays in the port and is taken for the reply to the next command.
+case "$2" in
+	AT+CMGS=*)
+		# The reply is a "> " prompt without OK, which tom_modem would wait for.
+		# Add the OK: webuiserver reports ERROR for a reply that has none.
+		reply=$(/usr/bin/sendat "$@")
+		echo "$reply"
+		case "$reply" in *">"*) echo OK ;; *) echo ERROR ;; esac
+		exit
+		;;
+esac
+# The page gives up after 6 seconds.
+exec tom_modem -d "/dev/ttyUSB$1" -t 5 -c "$2"

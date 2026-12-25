@@ -3,6 +3,8 @@
 # webuiserver looks the port up only once, often before the modem is ready.
 
 cd /www/webui/webui000 || exit 1
+# Use our sendat, which returns whole replies.
+PATH=/usr/libexec/fm350-web:$PATH
 
 at_port() {
 	sed -n "s/^[[:space:]]*option at_port '\(.*\)'/\1/p" /etc/config/qmodem 2>/dev/null | head -n1

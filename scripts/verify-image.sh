@@ -62,6 +62,7 @@ check "HNAT helper prints valid JSON" bash -c "chroot '$r' /usr/bin/qemu-aarch64
 check "web UI starts at boot" test -L "$r/etc/rc.d/S99modemwebui"
 check "web UI menu sits under Modem" jq -e '.["admin/modem/fm350web"]' "$r/usr/share/luci/menu.d/fm350-web.json"
 check "QModem provides the Modem menu" jq -e '.["admin/modem"]' "$r/usr/share/luci/menu.d/luci-app-qmodem-next.json"
+check "web UI uses our sendat" bash -c "test -x '$r/usr/libexec/fm350-web/sendat' && grep -q '^PATH=/usr/libexec/fm350-web:' '$r/usr/bin/fm350-web'"
 check "web UI tools" test -x "$r/usr/bin/sendat" -a -x "$r/usr/bin/tom_modem"
 mkdir -p "$r/tmp/sysinfo"; echo hiveton,h5000m > "$r/tmp/sysinfo/board_name"  # webuiserver exits on other boards
 mount --bind /dev "$r/dev"; mount -t proc proc "$r/proc"
