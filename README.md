@@ -33,7 +33,7 @@ After a clean install the router is at `192.168.1.1`, its WiFi is open and `root
 
   | | QModem | XMM |
   |---|---|---|
-  | New IP address | **ReDial** in QModem | **Restart** in **Network → Interfaces** |
+  | New IP address | **Restart** in **Modem → XMM / QModem**, or **ReDial** in QModem | **Restart** in **Modem → XMM / QModem** or **Network → Interfaces** |
   | Connection drops | Checked about every 15 seconds and dialed again | Not checked; restart the interface yourself |
 
   Switch in **Modem → XMM / QModem**, or run `wan-mode xmm` or `wan-mode qmodem` over SSH. XMM takes over QModem's PDP context, APN and AT port. If no address arrives, the router goes back to the previous choice. Do not turn on dialing in QModem while XMM is active.

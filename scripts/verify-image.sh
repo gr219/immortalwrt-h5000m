@@ -67,7 +67,7 @@ check "XMM modem scripts" test -s "$r/etc/gcom/xmm-connect.gcom" -a -s "$r/etc/g
 check "XMM is known to LuCI" test -s "$r/www/luci-static/resources/protocol/xmm.js"
 check "switch page sits under Modem" jq -e '.["admin/modem/wan-mode"].action.path == "wan-mode"' "$r/usr/share/luci/menu.d/wan-mode.json"
 check "switch page exists" test -s "$r/www/luci-static/resources/view/wan-mode.js"
-check "switch page may run its helper" jq -e '."wan-mode" | (.read.file | has("/usr/sbin/wan-mode status")) and (.write.file | has("/usr/sbin/wan-mode start xmm") and has("/usr/sbin/wan-mode start qmodem"))' "$r/usr/share/rpcd/acl.d/wan-mode.json"
+check "switch page may run its helper" jq -e '."wan-mode" | (.read.file | has("/usr/sbin/wan-mode status")) and (.write.file | has("/usr/sbin/wan-mode start xmm") and has("/usr/sbin/wan-mode start qmodem") and has("/usr/sbin/wan-mode start restart"))' "$r/usr/share/rpcd/acl.d/wan-mode.json"
 
 # FM350 web UI: files, autostart, menu entry, then a real request to port 8001.
 check "web UI starts at boot" test -L "$r/etc/rc.d/S99modemwebui"

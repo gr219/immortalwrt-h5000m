@@ -3,7 +3,8 @@
 # Both use the same modem and the same interface name, so only one may be active.
 #   wan-mode status           JSON for the LuCI page
 #   wan-mode xmm|qmodem       switch, and go back if no address arrives
-#   wan-mode start xmm|qmodem the same in the background
+#   wan-mode restart          restart the one in use and wait for a new address
+#   wan-mode start xmm|qmodem|restart   the same in the background
 
 STATE=/tmp/wan-mode.state
 LOCK=/var/lock/wan-mode.lock
@@ -41,7 +42,9 @@ currentIp() {
 		jsonfilter -e '@["ipv4-address"][0].address' 2>/dev/null
 }
 
-say() { echo "$1" > "$STATE"; logger -t "$TAG" "$1"; }
+say() { echo "$1" > "$STATE"; rm -f "$STATE.failed"; logger -t "$TAG" "$1"; }
+# The page shows the message only when the last change failed.
+fail() { say "$1"; : > "$STATE.failed"; }
 
 waitIp() {
 	local end=$(( $(cut -d. -f1 /proc/uptime) + 75 ))
@@ -99,25 +102,59 @@ apply() {
 	/etc/init.d/firewall reload >/dev/null 2>&1
 }
 
+takeLock() {
+	exec 9>"$LOCK"
+	flock -n 9 || { echo "wan-mode: another change is already running" >&2; exit 3; }
+}
+
+restartMode() {
+	local mode end
+	takeLock
+	mode=$(currentMode)
+	case "$mode" in
+	qmodem)
+		say "Restarting qmodem"
+		# Removes the interface, so any address seen afterwards is new.
+		# Children must not hold the lock after this script ends.
+		/etc/init.d/qmodem_network restart >/dev/null 2>&1 9>&-
+		;;
+	xmm)
+		say "Restarting xmm"
+		ifdown "$iface" >/dev/null 2>&1 9>&-
+		# The old address must be gone before waiting for the new one.
+		end=$(( $(cut -d. -f1 /proc/uptime) + 15 ))
+		while [ -n "$(currentIp)" ] && [ "$(cut -d. -f1 /proc/uptime)" -lt "$end" ]; do
+			sleep 1
+		done
+		ifup "$iface" >/dev/null 2>&1 9>&-
+		;;
+	*)
+		fail "Neither XMM nor QModem is in use, nothing restarted"
+		exit 7
+		;;
+	esac
+	waitIp 9>&- || { fail "No address after restarting $mode"; exit 6; }
+	say "Restarted $mode"
+}
+
 switchMode() {
 	local target="$1" old
-	exec 9>"$LOCK"
-	flock -n 9 || { echo "wan-mode: a switch is already running" >&2; exit 3; }
+	takeLock
 	old=$(currentMode)
 	[ "$old" = "$target" ] && { say "Already using $target"; return 0; }
 	[ "$target" != xmm ] || [ -e /lib/netifd/proto/xmm.sh ] || {
-		say "XMM is not installed"; exit 4; }
-	[ -c "$port" ] || { say "Modem port $port not found"; exit 5; }
+		fail "XMM is not installed"; exit 4; }
+	[ -c "$port" ] || { fail "Modem port $port not found"; exit 5; }
 	say "Switching to $target"
 	# Children must not hold the lock after this script ends.
 	if apply "$target" 9>&-; then
 		say "Now using $target"
 		return 0
 	fi
-	[ "$old" = none ] && { say "No address with $target"; exit 6; }
+	[ "$old" = none ] && { fail "No address with $target"; exit 6; }
 	say "No address with $target, going back to $old"
-	apply "$old" 9>&- && say "No address with $target; back on $old" ||
-		say "No address with $target or $old"
+	apply "$old" 9>&- && fail "No address with $target; back on $old" ||
+		fail "No address with $target or $old"
 	exit 6
 }
 
@@ -131,18 +168,23 @@ status)
 	json_add_string interface "$iface"
 	json_add_string ip "$(currentIp)"
 	json_add_boolean busy "$busy"
+	[ -e "$STATE.failed" ] && failed=1 || failed=0
+	json_add_boolean failed "$failed"
 	json_add_string message "$(cat "$STATE" 2>/dev/null)"
 	json_dump
 	;;
 xmm|qmodem)
 	switchMode "$1"
 	;;
+restart)
+	restartMode
+	;;
 start)
-	case "$2" in xmm|qmodem) ;; *) echo "wan-mode: unknown mode '$2'" >&2; exit 1 ;; esac
+	case "$2" in xmm|qmodem|restart) ;; *) echo "wan-mode: unknown mode '$2'" >&2; exit 1 ;; esac
 	start-stop-daemon -S -b -x "$0" -n wan-mode-job -- "$2"
 	;;
 *)
-	echo "Usage: wan-mode status | xmm | qmodem | start xmm|qmodem" >&2
+	echo "Usage: wan-mode status | xmm | qmodem | restart | start xmm|qmodem|restart" >&2
 	exit 1
 	;;
 esac
