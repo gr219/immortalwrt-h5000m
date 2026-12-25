@@ -1,0 +1,23 @@
+#!/bin/sh
+# Print the NAT offload state as JSON for the LuCI overview page.
+bool() { "$@" >/dev/null 2>&1 && echo true || echo false; }
+
+table=$(nft list flowtable inet fw4 ft 2>/dev/null)
+software=$(bool test -n "$table")
+hardware=$(echo "$table" | bool grep -q 'flags.*offload')
+devices=$(echo "$table" | sed -n 's/.*devices = {\(.*\)}.*/\1/p' | tr -d '" ')
+
+engines=0
+accelerated=0
+for bind in /sys/kernel/debug/ppe[0-9]*/bind; do
+	[ -r "$bind" ] || continue
+	engines=$((engines + 1))
+	accelerated=$((accelerated + $(grep -c . "$bind")))
+done
+
+# The kernel tags offloaded connections as [OFFLOAD] or [HW_OFFLOAD].
+total=$(grep -c . /proc/net/nf_conntrack 2>/dev/null)
+offloaded=$(grep -c 'OFFLOAD\]' /proc/net/nf_conntrack 2>/dev/null)
+
+printf '{"software":%s,"hardware":%s,"devices":"%s","engines":%d,"accelerated":%d,"offloaded":%d,"total":%d}\n' \
+	"$software" "$hardware" "$devices" "$engines" "$accelerated" "${offloaded:-0}" "${total:-0}"

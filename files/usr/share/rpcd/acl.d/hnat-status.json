@@ -1,0 +1,10 @@
+{
+	"hnat-status": {
+		"description": "Show the NAT offload state on the overview page",
+		"read": {
+			"file": {
+				"/usr/libexec/hnat-status": [ "exec" ]
+			}
+		}
+	}
+}

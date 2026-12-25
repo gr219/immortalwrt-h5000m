@@ -31,6 +31,12 @@ done
 # OpenWrt strips module aliases, so look for the vendor/product pair in the device table.
 check "option.ko knows FM350-GL (0e8d:7127)" python3 -c 'import sys; sys.exit(bytes.fromhex("8d0e2771") not in open(sys.argv[1], "rb").read())' "$mod/option.ko"
 check "QModem profile: FM350-GL over USB uses RNDIS" jq -e '.modem_support.usb["fm350-gl"].modes | index("rndis")' "$r/usr/share/qmodem/modem_support.json"
+check "QModem profile: FM350-GL over USB dials PDP 3" jq -e '.modem_support.usb["fm350-gl"].pdp_index == "3"' "$r/usr/share/qmodem/modem_support.json"
+check "QModem overview has no author row" bash -c "test -s '$r/www/luci-static/resources/view/qmodem/overview.js' && ! grep -q 'appendChild(copyrightDiv)' '$r/www/luci-static/resources/view/qmodem/overview.js'"
+check "Argon theme is the pinned release" grep -qxF "luci-theme-argon - ${ARGON_THEME_FILE:17:-4}" "$manifest"
+check "Argon translation is the pinned release" grep -qxF "luci-i18n-argon-config-vi - ${ARGON_VI_FILE:26:-4}" "$manifest"
+check "fan control is the pinned release" grep -qxF "luci-app-h5000m-fancontrol - ${FANCONTROL_FILE:27:-4}" "$manifest"
+check "fan control starts at boot" test -L "$r/etc/rc.d/S98h5000m-fancontrol"
 check "PassWall 2 service" test -x "$r/etc/init.d/passwall2"
 
 cp "$(command -v qemu-aarch64-static)" "$r/usr/bin/"
@@ -40,6 +46,17 @@ check "sing-box runs" run /usr/bin/sing-box version
 mkdir -p "$r/tmp/.uci" "$r/var" 2>/dev/null || true
 run /bin/sh /etc/uci-defaults/zz-h5000m || true
 check "hardware flow offload enabled on first boot" bash -c "[ \"\$(chroot '$r' /usr/bin/qemu-aarch64-static /sbin/uci get firewall.@defaults[0].flow_offloading_hw)\" = 1 ]"
+
+# Run both theme scripts in boot order here, with uci and touch redirected into the firmware:
+# starting ARM child processes from a script needs binfmt support on the host.
+for s in 30_luci-theme-argon 30_luci-theme-bootstrap; do
+  ( set +eu; uci() { run /sbin/uci "$@"; }; touch() { command touch "$r$1"; }; . "$r/etc/uci-defaults/$s" ) >/dev/null || true
+done
+check "Argon is the default theme" bash -c "[ \"\$(chroot '$r' /usr/bin/qemu-aarch64-static /sbin/uci get luci.main.mediaurlbase)\" = /luci-static/argon ]"
+
+check "HNAT panel is on the overview page" test -s "$r/www/luci-static/resources/view/status/include/31_hnat.js"
+check "HNAT panel may run its helper" jq -e '."hnat-status".read.file["/usr/libexec/hnat-status"] == ["exec"]' "$r/usr/share/rpcd/acl.d/hnat-status.json"
+check "HNAT helper prints valid JSON" bash -c "chroot '$r' /usr/bin/qemu-aarch64-static /bin/sh /usr/libexec/hnat-status | jq -e 'has(\"hardware\") and has(\"accelerated\")'"
 
 # FM350 web UI: files, autostart, menu entry, then a real request to port 8001.
 check "web UI starts at boot" test -L "$r/etc/rc.d/S99modemwebui"

@@ -31,6 +31,13 @@ kmod-nft-socket
 kmod-nft-tproxy
 kmod-nft-nat
 
+# Argon theme (upstream release, becomes the default theme on first boot)
+luci-theme-argon
+luci-i18n-argon-config-vi
+
+# Fan curves for the H5000M PWM fan (upstream release)
+luci-app-h5000m-fancontrol
+
 # LuCI translations
 luci-i18n-base-vi
 luci-i18n-firewall-vi

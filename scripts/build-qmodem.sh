@@ -11,6 +11,7 @@ base=https://downloads.immortalwrt.org/releases/$IMMORTALWRT_VERSION/targets/$TA
 bash "$root/scripts/fetch.sh" "$base/$SDK_FILE" "$SDK_SHA256" sdk.tar.zst
 mkdir -p sdk && tar --zstd -xf sdk.tar.zst -C sdk --strip-components=1
 git clone -q --branch "$QMODEM_REF" https://github.com/FUjr/QModem.git qmodem
+for p in "$root"/patches/qmodem/*.patch; do git -C qmodem apply "$p"; done
 
 cd sdk
 echo "src-link qmodem $work/qmodem" >> feeds.conf.default

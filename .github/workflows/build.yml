@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [config/**, files/**, scripts/**, .github/workflows/build.yml]
+    paths: [config/**, files/**, patches/**, scripts/**, .github/workflows/build.yml]
 
 concurrency:
   group: firmware
@@ -23,7 +23,7 @@ jobs:
         id: cache
         with:
           path: qmodem-apk
-          key: qmodem-${{ hashFiles('config/versions.env', 'scripts/build-qmodem.sh') }}
+          key: qmodem-${{ hashFiles('config/versions.env', 'scripts/build-qmodem.sh', 'patches/qmodem/**') }}
       - if: steps.cache.outputs.cache-hit != 'true'
         run: |
           sudo apt-get -qq update

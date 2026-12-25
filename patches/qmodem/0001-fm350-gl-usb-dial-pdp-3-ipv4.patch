@@ -1,0 +1,35 @@
+FM350-GL over USB: dial PDP context 3 with IPv4 by default
+
+QModem 3.3.0 dials context 0 with IPv4v6. On the H5000M with a Viettel SIM
+that context gets an IP address but passes no data, even after a modem reset.
+Context 3 with IPv4, the default of older QModem releases, works.
+
+Only the initial defaults change; both values stay editable in the LuCI page.
+
+diff --git a/application/modem_scan/src/modem_scand.c b/application/modem_scan/src/modem_scand.c
+index 30f11f2..ddbcd8d 100644
+--- a/application/modem_scan/src/modem_scand.c
++++ b/application/modem_scan/src/modem_scand.c
+@@ -1104,7 +1104,8 @@ static int add_modem(const char *slot, const char *slot_type)
+ 		snprintf(key, sizeof(key), "qmodem.%s.enable_dial", section); uci_set(key, "1");
+ 		snprintf(key, sizeof(key), "qmodem.%s.soft_reboot", section); uci_set(key, "1");
+ 		snprintf(key, sizeof(key), "qmodem.%s.extend_prefix", section); uci_set(key, "1");
+-		snprintf(key, sizeof(key), "qmodem.%s.pdp_type", section); uci_set(key, "ipv4v6");
++		snprintf(key, sizeof(key), "qmodem.%s.pdp_type", section);
++		uci_set(key, !strcmp(slot_type, "usb") && !strcmp(profile.name, "fm350-gl") ? "ip" : "ipv4v6");
+ 		snprintf(key, sizeof(key), "qmodem.%s.state", section); uci_set(key, "enabled");
+ 		snprintf(key, sizeof(key), "qmodem.%s.metric", section); uci_set(key, metric);
+ 	}
+diff --git a/application/qmodem/files/usr/share/qmodem/modem_support.json b/application/qmodem/files/usr/share/qmodem/modem_support.json
+index ceaa801..27722b0 100644
+--- a/application/qmodem/files/usr/share/qmodem/modem_support.json
++++ b/application/qmodem/files/usr/share/qmodem/modem_support.json
+@@ -839,7 +839,7 @@
+                 "manufacturer": "fibocom",
+                 "platform": "mediatek",
+                 "data_interface": "usb",
+-                "pdp_index": "0",
++                "pdp_index": "3",
+                 "modes": [
+                     "rndis"
+                 ]

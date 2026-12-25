@@ -1,0 +1,17 @@
+Overview page: do not show the vendor/author row
+
+The row is always white and does not fit dark themes. The authors stay
+credited in the source files and in this repository's README.
+
+diff --git a/luci/luci-app-qmodem-next/htdocs/luci-static/resources/view/qmodem/overview.js b/luci/luci-app-qmodem-next/htdocs/luci-static/resources/view/qmodem/overview.js
+index fef7385..2aba6d9 100644
+--- a/luci/luci-app-qmodem-next/htdocs/luci-static/resources/view/qmodem/overview.js
++++ b/luci/luci-app-qmodem-next/htdocs/luci-static/resources/view/qmodem/overview.js
+@@ -509,7 +509,6 @@ return view.extend({
+ 			'class': 'copyright-section',
+ 			'style': 'display: none;'
+ 		});
+-		container.appendChild(copyrightDiv);
+ 		
+ 		// Create update time display
+ 		var updateTimeSection = E('fieldset', { 'class': 'cbi-section' });
